@@ -1,13 +1,16 @@
 import { useState } from "react";
 import ErrorBanner from "../components/ErrorBanner.jsx";
+import MiniCalendar from "../components/MiniCalendar.jsx";
+import { dayLabel, upcoming } from "../logic/calendar.js";
 import { daysBetween } from "../logic/dates.js";
 import { relativeDay, todayHeading } from "../logic/hoy.js";
 
 const RING_CIRCUMFERENCE = 251.3;
+const UPCOMING_SHOWN = 6;
 
-// Shows the day: progress, today's habits, quick capture and the ideas that need attention.
-// All the logic lives in useHoy (constitution, principle 3).
-export default function HoyPage({ hoy }) {
+// Shows the day: progress, today's habits, the calendar, quick capture and the ideas that need attention.
+// All the logic lives in useHoy and useReminders (constitution, principle 3).
+export default function HoyPage({ hoy, reminders, onOpenCalendar }) {
   const [text, setText] = useState("");
 
   if (!hoy.ready) {
@@ -16,6 +19,8 @@ export default function HoyPage({ hoy }) {
 
   const { today, items, progress, stale, latest } = hoy;
   const heading = todayHeading(today);
+  const allComing = upcoming(reminders, today);
+  const coming = allComing.slice(0, UPCOMING_SHOWN);
   const remaining = progress.total - progress.done;
   const ringOffset = progress.total === 0 ? RING_CIRCUMFERENCE : RING_CIRCUMFERENCE * (1 - progress.done / progress.total);
 
@@ -93,6 +98,40 @@ export default function HoyPage({ hoy }) {
             </li>
           ))}
         </ul>
+
+        <section className="hoy-calendar" aria-labelledby="hoy-calendar-title">
+          <div className="hoy-calendar__header">
+            <h2 id="hoy-calendar-title">Calendario</h2>
+            <button type="button" onClick={() => onOpenCalendar(today)}>
+              Ver calendario
+            </button>
+          </div>
+          <div className="hoy-calendar__body">
+            <MiniCalendar today={today} reminders={reminders} onOpenDay={onOpenCalendar} />
+            <div className="hoy-upcoming">
+              <h3>Próximos 7 días</h3>
+              {coming.length === 0 ? (
+                <p className="hoy-empty">Nada en los próximos 7 días.</p>
+              ) : (
+                <ul>
+                  {coming.map(({ date, reminder }) => (
+                    <li key={`${date}-${reminder.id}`}>
+                      <button type="button" onClick={() => onOpenCalendar(date)}>
+                        <small>
+                          {dayLabel(date, today)} · {reminder.time}
+                        </small>
+                        {reminder.title}
+                      </button>
+                    </li>
+                  ))}
+                  {allComing.length > coming.length && (
+                    <li className="hoy-empty">y {allComing.length - coming.length} más en el calendario</li>
+                  )}
+                </ul>
+              )}
+            </div>
+          </div>
+        </section>
       </section>
 
       <aside className="hoy-panel" aria-label="Captura y pendientes">

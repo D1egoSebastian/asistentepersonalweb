@@ -18,3 +18,14 @@ jobs:
           curl --fail-with-body --retry 2 --retry-delay 30 --retry-all-errors --max-time 90 \
             -X POST "$API_URL/api/reminders/daily" \
             -H "X-Reminder-Secret: $REMINDERS_SECRET"
+
+      # Calendar alerts (spec 007, CA-3.6): runs even when the digest step fails.
+      - name: Call the calendar alerts
+        if: always()
+        env:
+          API_URL: ${{ vars.API_URL }}
+          REMINDERS_SECRET: ${{ secrets.REMINDERS_SECRET }}
+        run: |
+          curl --fail-with-body --retry 2 --retry-delay 30 --retry-all-errors --max-time 90 \
+            -X POST "$API_URL/api/reminders/calendar" \
+            -H "X-Reminder-Secret: $REMINDERS_SECRET"

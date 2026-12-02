@@ -27,4 +27,20 @@ public class RemindersController(ReminderService reminders, ReminderSecret secre
         // A failed send must end the scheduled flow in error, so GitHub warns the owner (spec 005, RNF-5).
         return outcome.Result == ReminderResult.Failed ? StatusCode(StatusCodes.Status502BadGateway, body) : Ok(body);
     }
+
+    // Calendar alerts (spec 007, RF-3): same secret, called every hour by the same scheduled flow.
+    [AllowAnonymous]
+    [HttpPost("calendar")]
+    public async Task<IActionResult> Calendar(
+        [FromHeader(Name = "X-Reminder-Secret")] string? received, [FromServices] CalendarAlertService alerts)
+    {
+        if (!ReminderRules.IsValidSecret(received, secret.Value))
+        {
+            return Unauthorized();
+        }
+
+        var outcome = await alerts.SendDueAsync(clock.GetUtcNow(), OwnerClock.Zone());
+        var body = new ReminderResponse(outcome.Result.ToString().ToLowerInvariant(), outcome.Items);
+        return outcome.Result == ReminderResult.Failed ? StatusCode(StatusCodes.Status502BadGateway, body) : Ok(body);
+    }
 }
