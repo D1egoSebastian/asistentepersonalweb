@@ -11,11 +11,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Idea> Ideas => Set<Idea>();
     public DbSet<DailyDigestLog> DailyDigestLogs => Set<DailyDigestLog>();
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
+    public DbSet<CalendarReminder> CalendarReminders => Set<CalendarReminder>();
+    public DbSet<CalendarAlertLog> CalendarAlertLogs => Set<CalendarAlertLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureIdea(modelBuilder);
         ConfigureReminders(modelBuilder);
+        ConfigureCalendar(modelBuilder);
 
         // The owner is always inserted with Id = 1: the database must not generate it (spec 002, CA-1.7).
         modelBuilder.Entity<User>()
@@ -59,6 +62,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .WithMany()
             .HasForeignKey(r => r.IdeaId)
             .OnDelete(DeleteBehavior.Cascade);
+    }
+
+    private static void ConfigureCalendar(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<CalendarReminder>(entity =>
+        {
+            // Stored as text ("None", "Monthly") so the database is readable without the C# enum.
+            entity.Property(r => r.Repeat).HasConversion<string>();
+            entity.HasIndex(r => r.UserId);
+            entity.HasOne<User>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // One email per occurrence, and deleting a reminder deletes its alerts (spec 007, CA-3.3).
+        modelBuilder.Entity<CalendarAlertLog>(entity =>
+        {
+            entity.HasIndex(a => new { a.ReminderId, a.OccurrenceDate }).IsUnique();
+            entity.HasOne<CalendarReminder>()
+                .WithMany()
+                .HasForeignKey(a => a.ReminderId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
     private static void ConfigureIdea(ModelBuilder modelBuilder)
