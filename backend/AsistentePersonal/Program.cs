@@ -86,6 +86,8 @@ builder.Services.AddScoped<IdeaService>();
 builder.Services.AddSingleton(reminderSecret);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ReminderService>();
+builder.Services.AddScoped<CalendarService>();
+builder.Services.AddScoped<CalendarAlertService>();
 builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
 {
     client.BaseAddress = new Uri("https://api.resend.com/");

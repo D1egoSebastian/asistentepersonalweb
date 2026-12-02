@@ -55,6 +55,20 @@ public class RemindersControllerTests : IDisposable
         Assert.Single(sender.Messages);
     }
 
+    // Spec 007, CA-3.1: the calendar alerts use the same secret.
+    [Fact]
+    public async Task Calendar_WithoutTheSecret_Returns401_AndWithIt_Returns200()
+    {
+        await using var db = await TestDatabase.CreateEmptyContextAsync();
+        var sender = new FakeEmailSender();
+        var controller = NewController(db, sender);
+        var alerts = new CalendarAlertService(db, sender);
+
+        Assert.IsType<UnauthorizedResult>(await controller.Calendar("not-the-secret", alerts));
+        Assert.IsType<OkObjectResult>(await controller.Calendar(Secret, alerts));
+        Assert.Empty(sender.Messages);
+    }
+
     // These two checks guard what the unit tests above cannot see, because they skip the MVC pipeline.
 
     [Fact]
